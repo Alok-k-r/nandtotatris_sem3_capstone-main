@@ -24,7 +24,7 @@ export const PROJECT_CONFIG: ProjectConfig = {
   projectTitleLines: ['MAKE THE COMPUTER', 'DRAW A BOX'],
   courseName: 'Nand to Tetris – I',
   courseCode: 'ETCNTC301',
-  studentName: 'Prithvi Saini',
+  studentName: 'Alok Kumar',
   // Set your official University Roll Number here; if left empty, an editable placeholder is displayed.
   rollNumber: '2501730041',
   submissionType: 'Academic Project | Individual Submission',
