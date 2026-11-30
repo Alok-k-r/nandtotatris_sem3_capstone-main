@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Cpu, CheckCircle2, RotateCcw } from 'lucide-react';
 import { PROJECT_CONFIG, getConfiguredRollNumber } from '@/config/project';
+import { useLab } from '@/context/LabContext';
 import { useIntro } from '@/components/intro/IntroScreen';
 
 export default function Footer() {
   const pathname = usePathname();
   const { replayIntro } = useIntro();
+  const { params } = useLab();
   const rollInfo = getConfiguredRollNumber();
 
   return (
@@ -70,24 +72,24 @@ export default function Footer() {
           {/* Col 3: Hardware & Parameters */}
           <div>
             <h4 className="text-gold font-serif text-sm font-bold uppercase tracking-wider mb-4">
-              Hardware Parameters (K=41)
+              Hardware Parameters (K={params.K})
             </h4>
             <div className="space-y-2 text-xs font-mono text-cream/80">
               <div className="flex justify-between border-b border-gold/10 pb-1">
                 <span>Box Starting Row:</span>
-                <span className="text-gold font-bold">Row 41</span>
+                <span className="text-gold font-bold">Row {params.boxStartingRow}</span>
               </div>
               <div className="flex justify-between border-b border-gold/10 pb-1">
                 <span>Box Dimensions:</span>
-                <span className="text-gold font-bold">32 px &times; 20 rows</span>
+                <span className="text-gold font-bold">{params.boxWidthPixels} px &times; {params.boxHeight} rows</span>
               </div>
               <div className="flex justify-between border-b border-gold/10 pb-1">
                 <span>Screen Start Addr:</span>
-                <span className="text-gold font-bold">17696 (Word 0)</span>
+                <span className="text-gold font-bold">{params.startingScreenAddress} (Word 0)</span>
               </div>
               <div className="flex justify-between border-b border-gold/10 pb-1">
                 <span>Screen End Addr:</span>
-                <span className="text-gold font-bold">18305 (Word 1)</span>
+                <span className="text-gold font-bold">{params.endingScreenAddress} (Word {params.wordsPerRow - 1})</span>
               </div>
             </div>
           </div>

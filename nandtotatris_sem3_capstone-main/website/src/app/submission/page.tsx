@@ -80,7 +80,7 @@ const DELIVERABLES: DeliverableItem[] = [
   {
     filename: 'Box.asm',
     category: 'Part C: Assembly',
-    description: 'Interactive assembly program drawing and erasing a 32×20 box at Row 41.',
+    description: 'Interactive assembly program drawing and erasing the configured box.',
     size: '4.1 KB',
     content: boxAsm,
     mime: 'text/plain',
@@ -96,7 +96,7 @@ const DELIVERABLES: DeliverableItem[] = [
   {
     filename: 'BoxTest.tst',
     category: 'Evidence',
-    description: 'Automated CPU emulator test script verifying RAM[17696..18305] on key events.',
+    description: 'Automated CPU emulator test script verifying the box screen-memory range on key events.',
     size: '1.1 KB',
     content: boxTestTst,
     mime: 'text/plain',

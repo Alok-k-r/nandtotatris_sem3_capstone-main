@@ -2,7 +2,7 @@
  * Pure TypeScript Implementation of the Hack Two-Pass Assembler
  * Course: ETCNTC301 - Nand to Tetris - I
  * University: K.R. Mangalam University
- * Personal Parameter: K = 41 (K mod 3 = 2 -> Duplicate Label Detection & Warning)
+ * Personal Parameter: Roll number is configured in src/config/project.ts
  *
  * Implements:
  * Pass 1: Comments removal, whitespace normalization, symbol table initialization,
