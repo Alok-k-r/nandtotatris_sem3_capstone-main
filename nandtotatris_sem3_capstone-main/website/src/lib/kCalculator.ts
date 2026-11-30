@@ -19,7 +19,7 @@ export interface KParameters {
 
 export function calculateK(rollNumberInput: string): KParameters {
   const digits = rollNumberInput.replace(/\D/g, '');
-  let kVal = 41; // default to student K (Roll: 2501730041 -> K = 41)
+  let kVal = 28; // default to student K (Roll: 2501730028 -> K = 28)
   if (digits.length >= 2) {
     kVal = parseInt(digits.slice(-2), 10);
   } else if (digits.length === 1) {
@@ -46,7 +46,7 @@ export function calculateK(rollNumberInput: string): KParameters {
   }
 
   return {
-    rollNumber: rollNumberInput || '2501730041',
+    rollNumber: rollNumberInput || '2501730028',
     K: kVal,
     kMod3,
     kMod4,
@@ -122,7 +122,13 @@ export function generateBoxAsm(params: KParameters): string {
     @row_addr
     A=M+1
     A=A+1
-    M=D                 // Word 2 (pixels 32..47)` : ''}
+    M=D                 // Word 2 (pixels 32..47)` : ''}${params.wordsPerRow > 3 ? `
+
+    @row_addr
+    A=M+1
+    A=A+1
+    A=A+1
+    M=D                 // Word 3 (pixels 48..63)` : ''}
 
     // Advance to next row (32 words per row in 512-pixel screen)
     @32

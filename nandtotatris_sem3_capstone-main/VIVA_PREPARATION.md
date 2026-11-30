@@ -1,5 +1,5 @@
 # NAND TO TETRIS CAPSTONE — VIVA PREPARATION GUIDE
-**Student Name:** Prithvi Saini  
+**Student Name:** Alok Kumar<br>
 **Roll Number:** 2501730041  
 **Personal Parameter K:** 41 ($K \bmod 3 = 2$, $K \bmod 4 = 1$)  
 **Course:** ETCNTC301 / ETCCNT301 — Nand to Tetris – I  

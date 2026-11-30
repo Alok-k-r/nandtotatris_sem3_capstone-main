@@ -1,7 +1,7 @@
 # NAND TO TETRIS CAPSTONE PROJECT: MAKE THE COMPUTER DRAW A BOX
 **Course:** Nand to Tetris – I (ETCNTC301 / ETCCNT301)  
 **University:** School of Engineering & Technology, K.R. Mangalam University  
-**Student Name:** Prithvi Saini  
+**Student Name:** Alok Kumar<br>
 **University Roll Number:** 2501730041  
 **Personal Parameter K:** 41  
 
@@ -91,11 +91,11 @@ You can test the HDL chips using the Nand2Tetris Hardware Simulator:
 To execute tests directly in batch mode and verify comparison results:
 ```powershell
 cd T:\nandtotertris\official_nand2tetris\tools
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\CPU.tst"
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\MemoryRAM.tst"
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerAdd.tst"
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerMax.tst"
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerRect.tst"
+java -cp ".;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\CPU.tst"
+java -cp ".;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\MemoryRAM.tst"
+java -cp ".;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerAdd.tst"
+java -cp ".;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerMax.tst"
+java -cp ".;bin\classes;bin\lib\*" RunHW "T:\nandtotertris\capstone\HDL\ComputerRect.tst"
 ```
 **Expected Output:** Each test displays `End of script - Comparison ended successfully`.
 
@@ -163,7 +163,7 @@ python assembler.py Box.asm Box.hack
 Run the automated test script that verifies screen memory addresses and keyboard reactions:
 ```powershell
 cd T:\nandtotertris\official_nand2tetris\tools
-java -cp "C:\Users\saini\.gemini\antigravity\brain\0607bb33-baa7-4f87-9b70-7c69cf082c72\scratch;.;bin\classes;bin\lib\*" RunCPU "T:\nandtotertris\capstone\BoxTest.tst"
+java -cp ".;bin\classes;bin\lib\*" RunCPU "T:\nandtotertris\capstone\BoxTest.tst"
 ```
 **Result:** Displays `End of script - Comparison ended successfully`.
 

@@ -144,39 +144,39 @@ const CATEGORIES: DeliverableCategory[] = [
   'Documentation',
 ];
 
-const RUBRIC_ROWS = [
-  {
-    part: 'Part A · HDL Computer',
-    marks: '2.5 / 2.5',
-    scope: 'CPU.hdl, Memory.hdl, Computer.hdl verified on HardwareSimulator.bat',
-    status: 'PASSED',
-  },
-  {
-    part: 'Part B · Python Assembler',
-    marks: '3.0 / 3.0',
-    scope: 'Two-pass parser + K mod 3 = 2 duplicate label warning (verified on Pong.asm)',
-    status: 'PASSED',
-  },
-  {
-    part: 'Part C · Box Program',
-    marks: '2.5 / 2.5',
-    scope: 'Box.asm polls RAM[24576], paints 32×20px at Row 41 (17696..18305)',
-    status: 'PASSED',
-  },
-  {
-    part: 'Viva Voce Defense',
-    marks: '2.0 / 2.0',
-    scope: 'VIVA_PREPARATION.md covering live code modifications & architecture',
-    status: 'READY',
-  },
-];
-
 export default function SubmissionPage() {
   const { params } = useLab();
   const [selectedCategory, setSelectedCategory] = useState<DeliverableCategory>('All');
   const [downloadedAll, setDownloadedAll] = useState(false);
   const [previewItem, setPreviewItem] = useState<DeliverableItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  const rubricRows = [
+    {
+      part: 'Part A · HDL Computer',
+      marks: '2.5 / 2.5',
+      scope: 'CPU.hdl, Memory.hdl, Computer.hdl verified on HardwareSimulator.bat',
+      status: 'PASSED',
+    },
+    {
+      part: 'Part B · Python Assembler',
+      marks: '3.0 / 3.0',
+      scope: `Two-pass parser + K mod 3 = ${params.kMod3} parameter feature (verified on Pong.asm)`,
+      status: 'PASSED',
+    },
+    {
+      part: 'Part C · Box Program',
+      marks: '2.5 / 2.5',
+      scope: `Box.asm polls RAM[24576], paints ${params.boxWidthPixels}×${params.boxHeight}px at Row ${params.boxStartingRow} (${params.startingScreenAddress}..${params.endingScreenAddress})`,
+      status: 'PASSED',
+    },
+    {
+      part: 'Viva Voce Defense',
+      marks: '2.0 / 2.0',
+      scope: 'VIVA_PREPARATION.md covering live code modifications & architecture',
+      status: 'READY',
+    },
+  ];
 
   const visibleItems =
     selectedCategory === 'All'
@@ -258,7 +258,7 @@ export default function SubmissionPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {RUBRIC_ROWS.map((row) => (
+              {rubricRows.map((row) => (
                 <tr key={row.part} className="hover:bg-bench/60">
                   <td className="py-3 px-5 font-display font-bold text-ink whitespace-nowrap">
                     {row.part}

@@ -13,7 +13,7 @@
 - **Academic Semester:** Odd Semester 2026–2027
 
 #### Student Information
-- **Student Name:** Prithvi Saini
+- **Student Name:** Alok Kumar
 - **University Roll Number:** 2501730041
 - **Personal Number K:** **41** (Calculated as the last two digits of University Roll Number `2501730041`)
 

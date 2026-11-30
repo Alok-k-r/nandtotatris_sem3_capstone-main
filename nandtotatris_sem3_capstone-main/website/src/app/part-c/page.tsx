@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { HackCpuEmulator, CpuState } from '@/lib/hackCpuEmulator';
+import { decodeHackInstruction } from '@/lib/disassembler';
 import { useLab } from '@/context/LabContext';
 import {
   Play,
@@ -13,6 +14,8 @@ import {
   Keyboard,
   Activity,
   ArrowUpRight,
+  Crosshair,
+  ListTree,
 } from 'lucide-react';
 
 type ScreenPaletteId = 'paper' | 'phosphor' | 'amber';
@@ -58,6 +61,7 @@ export default function PartCPage() {
   const [speed, setSpeed] = useState<number>(3000);
   const [isKeyDown, setIsKeyDown] = useState<boolean>(false);
   const [paletteId, setPaletteId] = useState<ScreenPaletteId>('paper');
+  const [showTargetGuide, setShowTargetGuide] = useState<boolean>(true);
   const [watchedWords, setWatchedWords] = useState<WatchedWord[]>([]);
   const [cpuState, setCpuState] = useState<CpuState>({
     pc: 0,
@@ -72,6 +76,8 @@ export default function PartCPage() {
   });
 
   const activePalette = SCREEN_PALETTES[paletteId];
+  const activePaletteRef = useRef(activePalette);
+  activePaletteRef.current = activePalette;
 
   const computeWatchedWords = useCallback(
     (emu: HackCpuEmulator): WatchedWord[] => {
@@ -84,18 +90,12 @@ export default function PartCPage() {
           value: emu.memory[start - 1] || 0,
           isBoxTarget: false,
         },
-        {
-          address: start,
-          label: `Row ${params.boxStartingRow} · W0 (Start)`,
-          value: emu.memory[start] || 0,
-          isBoxTarget: true,
-        },
       ];
-      if (params.wordsPerRow > 1) {
+      for (let w = 0; w < params.wordsPerRow; w++) {
         rows.push({
-          address: start + 1,
-          label: `Row ${params.boxStartingRow} · W1`,
-          value: emu.memory[start + 1] || 0,
+          address: start + w,
+          label: `Row ${params.boxStartingRow} · W${w}${w === 0 ? ' (Start)' : ''}`,
+          value: emu.memory[start + w] || 0,
           isBoxTarget: true,
         });
       }
@@ -113,8 +113,17 @@ export default function PartCPage() {
       });
       return rows;
     },
-    [params.boxStartingRow, params.endingScreenAddress, params.endingScreenRow, params.startingScreenAddress, params.wordsPerRow]
+    [
+      params.boxStartingRow,
+      params.endingScreenAddress,
+      params.endingScreenRow,
+      params.startingScreenAddress,
+      params.wordsPerRow,
+    ]
   );
+
+  const computeWatchedRef = useRef(computeWatchedWords);
+  computeWatchedRef.current = computeWatchedWords;
 
   const syncVisuals = useCallback(() => {
     const emu = emulatorRef.current;
@@ -122,21 +131,26 @@ export default function PartCPage() {
     if (canvas) {
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        emu.renderScreen(ctx, activePalette.on, activePalette.off);
+        emu.renderScreen(ctx, activePaletteRef.current.on, activePaletteRef.current.off);
       }
     }
     setCpuState(emu.getState());
-    setWatchedWords(computeWatchedWords(emu));
-  }, [activePalette.off, activePalette.on, computeWatchedWords]);
+    setWatchedWords(computeWatchedRef.current(emu));
+  }, []);
 
-  // Load active ROM whenever emulatorProgram changes
+  // Load active ROM ONLY when emulatorProgram changes (never resets on palette switch)
   useEffect(() => {
     const emu = emulatorRef.current;
     emu.loadProgram(emulatorProgram.hackLines);
     syncVisuals();
   }, [emulatorProgram, syncVisuals]);
 
-  // Physical Keyboard Event Listeners
+  // Re-paint canvas & watched words without resetting CPU when palette or K labels change
+  useEffect(() => {
+    syncVisuals();
+  }, [paletteId, computeWatchedWords, syncVisuals]);
+
+  // Physical Keyboard & Window Blur Event Listeners
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
@@ -146,16 +160,18 @@ export default function PartCPage() {
       setIsKeyDown(true);
     };
 
-    const handleKeyUp = () => {
+    const clearKey = () => {
       emulatorRef.current.setKeyboard(0);
       setIsKeyDown(false);
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keyup', clearKey);
+    window.addEventListener('blur', clearKey);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keyup', clearKey);
+      window.removeEventListener('blur', clearKey);
     };
   }, []);
 
@@ -172,13 +188,13 @@ export default function PartCPage() {
         if (canvas) {
           const ctx = canvas.getContext('2d');
           if (ctx) {
-            emu.renderScreen(ctx, activePalette.on, activePalette.off);
+            emu.renderScreen(ctx, activePaletteRef.current.on, activePaletteRef.current.off);
           }
         }
 
-        if (timestamp - lastUiUpdate > 50) {
+        if (timestamp - lastUiUpdate > 65) {
           setCpuState(emu.getState());
-          setWatchedWords(computeWatchedWords(emu));
+          setWatchedWords(computeWatchedRef.current(emu));
           lastUiUpdate = timestamp;
         }
       }
@@ -191,7 +207,7 @@ export default function PartCPage() {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isRunning, speed, activePalette.on, activePalette.off, computeWatchedWords]);
+  }, [isRunning, speed]);
 
   const handleStep = () => {
     emulatorRef.current.step();
@@ -213,11 +229,33 @@ export default function PartCPage() {
     setIsKeyDown(false);
   };
 
+  const decodedCurrent = useMemo(
+    () => decodeHackInstruction(cpuState.currentInstruction),
+    [cpuState.currentInstruction]
+  );
+
+  const romListing = useMemo(
+    () =>
+      emulatorProgram.hackLines.slice(0, 128).map((bits, idx) => ({
+        pc: idx,
+        bits: bits.trim(),
+        decoded: decodeHackInstruction(bits),
+      })),
+    [emulatorProgram.hackLines]
+  );
+
   const sliderVars = {
     '--control-value': speed,
     '--attr-min': 500,
     '--attr-max': 10000,
   } as React.CSSProperties;
+
+  const boxGuideStyle: React.CSSProperties = {
+    left: '0%',
+    top: `${(params.boxStartingRow / 256) * 100}%`,
+    width: `${(params.boxWidthPixels / 512) * 100}%`,
+    height: `${(params.boxHeight / 256) * 100}%`,
+  };
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
@@ -247,6 +285,22 @@ export default function PartCPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Target Box Guide Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowTargetGuide((v) => !v)}
+            aria-pressed={showTargetGuide}
+            className={`px-2.5 py-1.5 rounded-sm border font-mono text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              showTargetGuide
+                ? 'bg-console text-white border-line-strong'
+                : 'bg-bench text-ink-secondary border-line hover:text-ink'
+            }`}
+            title="Show dashed guide around target box coordinates on CRT"
+          >
+            <Crosshair className="w-3.5 h-3.5 text-signal-orange" />
+            Box Guide
+          </button>
+
           {/* Palette Switcher */}
           <div className="inline-flex rounded-sm border border-line bg-bench p-0.5 font-mono text-[11px]">
             {(Object.keys(SCREEN_PALETTES) as ScreenPaletteId[]).map((id) => (
@@ -280,127 +334,187 @@ export default function PartCPage() {
 
       {/* Main Emulator Cockpit Grid */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Left 8 Cols: Hardware CRT Bezel + Physical Transport Deck */}
-        <div className="xl:col-span-8 min-w-0 bg-bench-panel border border-line rounded-md shadow-instrument overflow-hidden">
-          <div className="px-5 py-3 border-b border-line bg-bench-raised flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-            <span className="flex items-center gap-2 font-semibold text-ink">
-              <Monitor className="w-4 h-4 text-signal-orange" />
-              MEMORY-MAPPED DISPLAY (512 × 256 PX)
-            </span>
-            <span className="text-ink-muted tabular-nums">
-              SCREEN[16384..24575] &middot; TARGET R{params.boxStartingRow}..R{params.endingScreenRow}
-            </span>
-          </div>
-
-          {/* Matte Obsidian Bezel */}
-          <div className="p-4 sm:p-6 bg-console border-b border-console-border flex flex-col items-center">
-            <canvas
-              ref={canvasRef}
-              width={512}
-              height={256}
-              className={`block w-full max-w-[704px] aspect-[2/1] rounded-sm border border-zinc-700 pixelated ${activePalette.bgClass}`}
-            />
-            <div className="w-full max-w-[704px] flex flex-wrap justify-between items-center gap-2 pt-2.5 font-mono text-[10px] text-zinc-400 tabular-nums">
-              <span>X: 0..511 (32 words/row)</span>
-              <span>
-                BOX: {params.boxWidthPixels}×{params.boxHeight}px @ ROW {params.boxStartingRow}
+        {/* Left 8 Cols: Hardware CRT Bezel + Physical Transport Deck + ROM Disassembly */}
+        <div className="xl:col-span-8 min-w-0 space-y-5">
+          <div className="bg-bench-panel border border-line rounded-md shadow-instrument overflow-hidden">
+            <div className="px-5 py-3 border-b border-line bg-bench-raised flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <span className="flex items-center gap-2 font-semibold text-ink">
+                <Monitor className="w-4 h-4 text-signal-orange" />
+                MEMORY-MAPPED DISPLAY (512 × 256 PX)
               </span>
-              <span>Y: 0..255</span>
+              <span className="text-ink-muted tabular-nums">
+                SCREEN[16384..24575] &middot; TARGET R{params.boxStartingRow}..R{params.endingScreenRow}
+              </span>
             </div>
-          </div>
 
-          {/* Tactile Control Deck */}
-          <div className="p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              {/* Transport Buttons */}
-              <div className="flex items-center gap-2">
+            {/* Matte Obsidian Bezel */}
+            <div className="p-4 sm:p-6 bg-console border-b border-console-border flex flex-col items-center">
+              <div className="relative w-full max-w-[704px] aspect-[2/1]">
+                <canvas
+                  ref={canvasRef}
+                  width={512}
+                  height={256}
+                  className={`block w-full h-full rounded-sm border border-zinc-700 pixelated ${activePalette.bgClass}`}
+                />
+                {showTargetGuide && (
+                  <div
+                    aria-hidden="true"
+                    style={boxGuideStyle}
+                    className="absolute pointer-events-none border border-dashed border-signal-orange/90 bg-signal-orange/10"
+                  >
+                    <span className="absolute left-full ml-1.5 top-0 whitespace-nowrap font-mono text-[9px] px-1 py-0.5 rounded-sm bg-signal-orange text-white font-bold shadow">
+                      R{params.boxStartingRow} · {params.boxWidthPixels}×{params.boxHeight}px
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="w-full max-w-[704px] flex flex-wrap justify-between items-center gap-2 pt-2.5 font-mono text-[10px] text-zinc-400 tabular-nums">
+                <span>X: 0..511 (32 words/row)</span>
+                <span>
+                  BOX: {params.boxWidthPixels}×{params.boxHeight}px @ ROW {params.boxStartingRow}
+                </span>
+                <span>Y: 0..255</span>
+              </div>
+            </div>
+
+            {/* Tactile Control Deck */}
+            <div className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsRunning((r) => !r)}
+                    className={`px-4 py-2 rounded-sm font-mono text-xs font-bold border border-line-strong shadow-keycap-sm active:translate-y-[1px] transition-all inline-flex items-center gap-2 ${
+                      isRunning
+                        ? 'bg-bench text-ink hover:bg-bench-well'
+                        : 'bg-signal-emerald text-white'
+                    }`}
+                  >
+                    {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                    {isRunning ? 'Pause' : 'Run'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleStep}
+                    disabled={isRunning}
+                    className="px-3 py-2 rounded-sm border border-line bg-bench hover:bg-bench-well disabled:opacity-40 font-mono text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" />
+                    Step
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="px-3 py-2 rounded-sm border border-line bg-bench hover:bg-bench-well font-mono text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
+                </div>
+
+                {/* Tactile Hold Keycap */}
                 <button
                   type="button"
-                  onClick={() => setIsRunning((r) => !r)}
-                  className={`px-4 py-2 rounded-sm font-mono text-xs font-bold border border-line-strong shadow-keycap-sm active:translate-y-[1px] transition-all inline-flex items-center gap-2 ${
-                    isRunning
-                      ? 'bg-bench text-ink hover:bg-bench-well'
-                      : 'bg-signal-emerald text-white'
+                  onPointerDown={handleSimPress}
+                  onPointerUp={handleSimRelease}
+                  onPointerLeave={handleSimRelease}
+                  onPointerCancel={handleSimRelease}
+                  className={`px-5 py-2.5 rounded-sm font-mono text-xs font-bold uppercase tracking-wider border border-line-strong select-none transition-all ${
+                    isKeyDown
+                      ? 'bg-signal-orange text-white translate-y-[1px] shadow-none'
+                      : 'bg-console text-white hover:bg-zinc-800 shadow-keycap'
                   }`}
                 >
-                  {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                  {isRunning ? 'Pause' : 'Run'}
+                  Hold Key [KBD = 75]
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleStep}
-                  disabled={isRunning}
-                  className="px-3 py-2 rounded-sm border border-line bg-bench hover:bg-bench-well disabled:opacity-40 font-mono text-xs font-semibold text-ink inline-flex items-center gap-1.5"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                  Step
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="px-3 py-2 rounded-sm border border-line bg-bench hover:bg-bench-well font-mono text-xs font-semibold text-ink inline-flex items-center gap-1.5"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Reset
-                </button>
+                {/* Speed Slider */}
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <label
+                    htmlFor="cpu-speed-slider"
+                    className="font-mono text-[11px] font-semibold text-ink-secondary shrink-0"
+                  >
+                    Clock
+                  </label>
+                  <input
+                    id="cpu-speed-slider"
+                    type="range"
+                    min={500}
+                    max={10000}
+                    step={500}
+                    value={speed}
+                    aria-valuetext={`${speed} cycles per frame`}
+                    onChange={(e) => setSpeed(parseInt(e.target.value, 10))}
+                    style={sliderVars}
+                    className="lab-slider"
+                  />
+                  <span className="font-mono text-[11px] font-bold text-ink tabular-nums w-14 text-right">
+                    {speed}c
+                  </span>
+                </div>
               </div>
 
-              {/* Tactile Hold Keycap */}
-              <button
-                type="button"
-                onPointerDown={handleSimPress}
-                onPointerUp={handleSimRelease}
-                onPointerLeave={handleSimRelease}
-                onPointerCancel={handleSimRelease}
-                className={`px-5 py-2.5 rounded-sm font-mono text-xs font-bold uppercase tracking-wider border border-line-strong select-none transition-all ${
-                  isKeyDown
-                    ? 'bg-signal-orange text-white translate-y-[1px] shadow-none'
-                    : 'bg-console text-white hover:bg-zinc-800 shadow-keycap'
-                }`}
-              >
-                Hold Key [KBD = 75]
-              </button>
-
-              {/* Speed Slider */}
-              <div className="flex items-center gap-3 min-w-[200px]">
-                <label
-                  htmlFor="cpu-speed-slider"
-                  className="font-mono text-[11px] font-semibold text-ink-secondary shrink-0"
-                >
-                  Clock
-                </label>
-                <input
-                  id="cpu-speed-slider"
-                  type="range"
-                  min={500}
-                  max={10000}
-                  step={500}
-                  value={speed}
-                  aria-valuetext={`${speed} cycles per frame`}
-                  onChange={(e) => setSpeed(parseInt(e.target.value, 10))}
-                  style={sliderVars}
-                  className="lab-slider"
-                />
-                <span className="font-mono text-[11px] font-bold text-ink tabular-nums w-14 text-right">
-                  {speed}c
+              <div className="p-3 rounded-sm bg-bench border border-line text-xs text-ink-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span>
+                  Hold <strong>any physical keyboard key</strong> or press{' '}
+                  <code>Hold Key [KBD = 75]</code> to draw the{' '}
+                  {params.boxWidthPixels}×{params.boxHeight}px box. Use <strong>Pause + Step</strong> to inspect individual PC cycles.
                 </span>
+                <Link
+                  href="/part-b"
+                  className="font-mono text-[11px] font-semibold text-signal-cobalt hover:underline inline-flex items-center gap-1 shrink-0"
+                >
+                  Edit ASM in Studio <ArrowUpRight className="w-3 h-3" />
+                </Link>
               </div>
             </div>
+          </div>
 
-            <div className="p-3 rounded-sm bg-bench border border-line text-xs text-ink-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span>
-                Hold <strong>any physical keyboard key</strong> or press{' '}
-                <code>Hold Key [KBD = 75]</code> to set <code>RAM[24576] != 0</code> and paint the{' '}
-                {params.boxWidthPixels}×{params.boxHeight}px box.
+          {/* Live ROM Disassembly Strip */}
+          <div className="bg-bench-panel border border-line rounded-md shadow-instrument overflow-hidden">
+            <div className="px-5 py-3 border-b border-line bg-bench-raised flex items-center justify-between font-mono text-xs">
+              <span className="flex items-center gap-2 font-semibold text-ink">
+                <ListTree className="w-4 h-4 text-signal-cobalt" />
+                ROM DISASSEMBLY ({romListing.length} WORDS)
               </span>
-              <Link
-                href="/part-b"
-                className="font-mono text-[11px] font-semibold text-signal-cobalt hover:underline inline-flex items-center gap-1 shrink-0"
-              >
-                Edit ASM in Studio <ArrowUpRight className="w-3 h-3" />
-              </Link>
+              <span className="text-[11px] text-ink-muted tabular-nums">
+                ACTIVE PC = {cpuState.pc} ({decodedCurrent.mnemonic})
+              </span>
+            </div>
+
+            <div className="bg-console text-zinc-200 max-h-56 overflow-y-auto console-scroll p-3 font-mono text-xs tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                {romListing.map((row) => {
+                  const isCurrent = row.pc === cpuState.pc;
+                  return (
+                    <div
+                      key={row.pc}
+                      className={`px-2.5 py-1 rounded-sm flex items-center justify-between gap-2 ${
+                        isCurrent
+                          ? 'bg-signal-orange text-white font-bold'
+                          : 'bg-console-elevated/60 text-zinc-300'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className={isCurrent ? 'text-white/90' : 'text-zinc-500'}>
+                          [{row.pc.toString().padStart(2, '0')}]
+                        </span>
+                        <span className="truncate">{row.decoded.mnemonic}</span>
+                      </span>
+                      <span
+                        className={`text-[10px] tracking-wider shrink-0 ${
+                          isCurrent ? 'text-white/90' : 'text-zinc-500'
+                        }`}
+                      >
+                        {row.bits}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -414,14 +528,20 @@ export default function PartCPage() {
                 <Activity className="w-4 h-4 text-signal-orange" />
                 CPU TELEMETRY
               </span>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-sm bg-console-elevated border border-console-border text-zinc-300 tabular-nums">
-                {cpuState.cycles.toLocaleString()} cyc
+              <span
+                className={`font-mono text-[10px] px-2 py-0.5 rounded-sm border font-semibold ${
+                  isRunning
+                    ? 'bg-emerald-950/70 border-emerald-700 text-emerald-300'
+                    : 'bg-amber-950/70 border-amber-700 text-amber-300'
+                }`}
+              >
+                {isRunning ? 'LOOPING LIVE' : 'PAUSED · STEP'}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 font-mono tabular-nums">
               <div className="p-3 rounded-sm bg-console-elevated border border-console-border">
-                <span className="text-[10px] text-zinc-400 block">PC</span>
+                <span className="text-[10px] text-zinc-400 block">PC (ROM INDEX)</span>
                 <span className="text-lg font-bold text-white">{cpuState.pc}</span>
               </div>
               <div className="p-3 rounded-sm bg-console-elevated border border-console-border">
@@ -444,11 +564,15 @@ export default function PartCPage() {
               </div>
             </div>
 
-            <div className="p-3 rounded-sm bg-console-elevated border border-console-border font-mono">
-              <span className="text-[10px] text-zinc-400 block mb-1">FETCHED ROM WORD</span>
-              <span className="text-xs font-bold tracking-widest text-white">
+            <div className="p-3 rounded-sm bg-console-elevated border border-console-border font-mono space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                <span>DECODED INSTRUCTION</span>
+                <span className="tabular-nums">{cpuState.cycles.toLocaleString()} cyc</span>
+              </div>
+              <div className="text-sm font-bold text-signal-orange">{decodedCurrent.mnemonic}</div>
+              <div className="text-[11px] tracking-widest text-zinc-400">
                 {cpuState.currentInstruction}
-              </span>
+              </div>
             </div>
           </div>
 

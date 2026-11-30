@@ -26,15 +26,34 @@ interface LabContextValue {
   applyKToBoxProgram: (roll: string) => void;
 }
 
-const DEFAULT_ROLL = PROJECT_CONFIG.rollNumber || '2501730041';
+const DEFAULT_ROLL = PROJECT_CONFIG.rollNumber || '2501730028';
 
-const DEFAULT_PROGRAM: LoadedEmulatorProgram = {
-  id: 'box-default',
-  label: 'Box.hack (K=41)',
-  asmSource: boxAsm,
-  hackLines: boxHack.trim().split('\n'),
-  isCustomFromAssembler: false,
-};
+function buildDefaultProgram(): LoadedEmulatorProgram {
+  const defaultParams = calculateK(DEFAULT_ROLL);
+  if (defaultParams.K === 41) {
+    return {
+      id: 'box-default',
+      label: 'Box.hack (K=41)',
+      asmSource: boxAsm,
+      hackLines: boxHack.trim().split('\n'),
+      isCustomFromAssembler: false,
+    };
+  }
+  const generatedAsm = generateBoxAsm(defaultParams);
+  const compiled = assembleHack(generatedAsm);
+  return {
+    id: `box-default-k-${defaultParams.K}`,
+    label: `Box.hack (K=${defaultParams.K})`,
+    asmSource: generatedAsm,
+    hackLines:
+      compiled.success && compiled.binaryInstructions.length > 0
+        ? compiled.binaryInstructions
+        : boxHack.trim().split('\n'),
+    isCustomFromAssembler: false,
+  };
+}
+
+const DEFAULT_PROGRAM: LoadedEmulatorProgram = buildDefaultProgram();
 
 const LabContext = createContext<LabContextValue | null>(null);
 

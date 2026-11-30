@@ -22,16 +22,21 @@ const RUBRIC_SEGMENTS = [
   { id: 'viva', label: 'Viva Voce Defense', marks: 2.0, pct: '20%', color: 'bg-ink', href: '/submission' },
 ];
 
-const PIPELINE_NODES = [
-  { step: '01', name: 'Box.asm', spec: '@KBD · D=M · (ROW_LOOP)', href: '/part-b' },
-  { step: '02', name: 'assembler.py', spec: '2-Pass + K mod 3=2 Check', href: '/part-b' },
-  { step: '03', name: 'Box.hack', spec: '38 × 16-bit Instructions', href: '/part-b' },
-  { step: '04', name: 'CPU + Memory', spec: 'ALU · A/D/PC · DMux', href: '/part-a' },
-  { step: '05', name: '512×256 CRT', spec: 'RAM[17696..18305]', href: '/part-c' },
-];
-
 export default function HomePage() {
   const { params } = useLab();
+
+  const pipelineNodes = [
+    { step: '01', name: 'Box.asm', spec: '@KBD · D=M · (ROW_LOOP)', href: '/part-b' },
+    { step: '02', name: 'assembler.py', spec: `2-Pass + K mod 3=${params.kMod3} Check`, href: '/part-b' },
+    { step: '03', name: 'Box.hack', spec: '16-bit Machine Code', href: '/part-b' },
+    { step: '04', name: 'CPU + Memory', spec: 'ALU · A/D/PC · DMux', href: '/part-a' },
+    {
+      step: '05',
+      name: '512×256 CRT',
+      spec: `RAM[${params.startingScreenAddress}..${params.endingScreenAddress}]`,
+      href: '/part-c',
+    },
+  ];
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -172,7 +177,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-4">
-          {PIPELINE_NODES.map((node) => (
+          {pipelineNodes.map((node) => (
             <Link
               key={node.step}
               href={node.href}

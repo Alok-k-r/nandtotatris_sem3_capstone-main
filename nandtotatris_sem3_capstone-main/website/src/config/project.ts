@@ -26,7 +26,7 @@ export const PROJECT_CONFIG: ProjectConfig = {
   courseCode: 'ETCNTC301',
   studentName: 'Alok Kumar',
   // Set your official University Roll Number here; if left empty, an editable placeholder is displayed.
-  rollNumber: '2501730041',
+  rollNumber: '2501730028',
   submissionType: 'Academic Project | Individual Submission',
   academicTerm: '2026–2027',
 };

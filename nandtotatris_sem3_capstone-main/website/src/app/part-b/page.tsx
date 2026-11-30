@@ -41,7 +41,9 @@ export default function PartBPage() {
   const { params, loadProgramIntoEmulator } = useLab();
 
   const [selectedPreset, setSelectedPreset] = useState<string>('box');
-  const [sourceCode, setSourceCode] = useState<string>(boxAsm);
+  const [sourceCode, setSourceCode] = useState<string>(() =>
+    params.K === 41 ? boxAsm : generateBoxAsm(params)
+  );
   const [result, setResult] = useState<AssemblyResult | null>(null);
   const [activeTab, setActiveTab] = useState<'machine' | 'symbols' | 'python'>('machine');
   const [selectedRomIdx, setSelectedRomIdx] = useState<number>(0);

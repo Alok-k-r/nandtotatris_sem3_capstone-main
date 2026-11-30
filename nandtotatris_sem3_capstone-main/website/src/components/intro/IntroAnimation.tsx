@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { PROJECT_CONFIG, getConfiguredRollNumber } from '@/config/project';
+import { calculateK } from '@/lib/kCalculator';
 
 interface IntroAnimationProps {
   reducedMotion: boolean;
@@ -10,11 +11,18 @@ interface IntroAnimationProps {
   onSkip: () => void;
 }
 
+const DEFAULT_PARAMS = calculateK(PROJECT_CONFIG.rollNumber || '2501730028');
+
 const BOOT_SEQUENCE_LINES = [
-  { addr: '0x0000', label: 'ROM32K', status: 'MOUNTED [38 WORDS]', color: 'text-sky-400' },
+  { addr: '0x0000', label: 'ROM32K', status: 'MOUNTED [PROGRAM READY]', color: 'text-sky-400' },
   { addr: '0x4000', label: 'SCREEN', status: '512x256px BUFFER READY', color: 'text-emerald-400' },
   { addr: '0x6000', label: 'KBD_IO', status: 'POLLING IRQ LINE', color: 'text-amber-400' },
-  { addr: 'K=41  ', label: 'TARGET', status: 'ROW 41 · 32x20px · 17696..18305', color: 'text-signal-orange' },
+  {
+    addr: `K=${DEFAULT_PARAMS.K}  `,
+    label: 'TARGET',
+    status: `ROW ${DEFAULT_PARAMS.boxStartingRow} · ${DEFAULT_PARAMS.boxWidthPixels}x${DEFAULT_PARAMS.boxHeight}px · ${DEFAULT_PARAMS.startingScreenAddress}..${DEFAULT_PARAMS.endingScreenAddress}`,
+    color: 'text-signal-orange',
+  },
 ];
 
 const MATRIX_CELLS = Array.from({ length: 24 }, (_, idx) => {
@@ -102,7 +110,7 @@ export default function IntroAnimation({
                 ))}
               </div>
               <span className="font-mono text-[10px] text-zinc-400 tracking-wider">
-                BOX 32×20px
+                BOX {DEFAULT_PARAMS.boxWidthPixels}×{DEFAULT_PARAMS.boxHeight}px
               </span>
             </div>
           </div>

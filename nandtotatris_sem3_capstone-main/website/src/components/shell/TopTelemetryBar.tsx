@@ -9,7 +9,7 @@ import { NAV_ITEMS } from './SidebarRail';
 
 export default function TopTelemetryBar() {
   const pathname = usePathname();
-  const { rollNumber, params, applyKToBoxProgram, resetRollNumber } = useLab();
+  const { rollNumber, defaultRollNumber, params, applyKToBoxProgram, resetRollNumber } = useLab();
   const { replayIntro } = useIntro();
   const [editingRoll, setEditingRoll] = useState(false);
   const [draftRoll, setDraftRoll] = useState(rollNumber);
@@ -68,7 +68,7 @@ export default function TopTelemetryBar() {
               type="button"
               onClick={() => {
                 resetRollNumber();
-                setDraftRoll('2501730041');
+                setDraftRoll(defaultRollNumber);
                 setEditingRoll(false);
               }}
               className="px-2 py-1 rounded-sm border border-line text-xs font-mono text-ink-secondary hover:bg-bench-well"
